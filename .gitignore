@@ -1,0 +1,28 @@
+# dependencies
+node_modules
+
+# next.js / build output
+.next
+out
+dist
+next-env.d.ts
+*.tsbuildinfo
+
+# generated
+src/generated
+
+# env & local data
+.env
+.env.local
+.env.test.local
+.data
+
+# testing
+coverage
+playwright-report
+test-results
+blob-report
+
+# misc
+.DS_Store
+*.log
