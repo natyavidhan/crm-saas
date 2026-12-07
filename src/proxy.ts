@@ -8,6 +8,8 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
+  // Only ask browsers to upgrade subresources when the app is actually served over HTTPS.
+  const servedOverHttps = (process.env.APP_URL ?? "").startsWith("https://");
   const embeddable = request.nextUrl.pathname.startsWith("/embed/");
   const csp = [
     "default-src 'self'",
@@ -22,7 +24,7 @@ export function proxy(request: NextRequest) {
     "base-uri 'self'",
     "form-action 'self'",
     `frame-ancestors ${embeddable ? "*" : "'none'"}`,
-    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    ...(servedOverHttps ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 
   const requestHeaders = new Headers(request.headers);
