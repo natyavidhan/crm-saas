@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { getConnectedCredentials, WHATSAPP_DEFAULT_API_VERSION, type SmtpCredentials } from "@/server/integrations/credentials";
 import { IntegrationError } from "@/server/errors";
 
@@ -20,7 +20,7 @@ export interface EmailPayload {
   inReplyTo?: string | null;
 }
 
-const smtpCache = new Map<string, { key: string; transport: nodemailer.Transporter }>();
+const smtpCache = new Map<string, { key: string; transport: Transporter }>();
 
 function smtpTransport(integrationId: string, c: SmtpCredentials) {
   const key = JSON.stringify([c.host, c.port, c.secure, c.user, c.password]);

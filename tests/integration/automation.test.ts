@@ -90,7 +90,7 @@ describe("automation engine", () => {
     expect(exec.status).toBe("WAITING");
 
     // Simulate the delayed job disappearing and the resume time having passed.
-    for (const job of await delayedJobs("workflows")) if (job.data.executionId === exec.id) await job.remove();
+    for (const job of await delayedJobs("workflows")) if ((job.data as { executionId?: string }).executionId === exec.id) await job.remove();
     await prisma.workflowExecution.update({ where: { id: exec.id }, data: { nextResumeAt: new Date(Date.now() - 10 * 60_000) } });
     expect(await sweepStalledExecutions()).toMatchObject({ requeued: 1 });
     expect(await sweepStalledExecutions()).toMatchObject({ requeued: 0 }); // idempotent: job already queued

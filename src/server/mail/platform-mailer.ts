@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { getEnv } from "@/server/env";
 
 /**
@@ -26,7 +26,7 @@ export interface PlatformSendResult {
   id?: string;
 }
 
-let smtpTransport: nodemailer.Transporter | undefined;
+let smtpTransport: Transporter | undefined;
 
 export function platformMailIsSandbox(): boolean {
   return getEnv().PLATFORM_MAIL_TRANSPORT === "log";
