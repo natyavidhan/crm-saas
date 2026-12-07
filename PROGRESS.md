@@ -31,7 +31,26 @@ Status legend: ✅ done & verified · 🟡 partial · ⏳ not started · ⚠️ 
 | Profile management, password change | ✅ | |
 | Tests: unit (security, GST, RBAC, tenant registry) + integration (auth, isolation, team) | ✅ | 25 unit + 12 integration passing |
 
-## Phase 2 – Leads, contacts, companies, pipeline ⏳
+## Phase 2 – Leads, contacts, companies, pipeline ✅
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Transactional outbox (`DomainEvent`) + BullMQ dispatch + realtime refresh hints | ✅ | `withEvents()` |
+| Leads: CRUD, archive/restore, hard delete, bulk actions (stage/assign/tag/archive/delete) | ✅ | |
+| Lead list: search, stage/source/owner/tag/status/duplicate filters, sort, pagination, stage strip | ✅ | URL-driven |
+| Duplicate detection (normalised email/phone vs leads & contacts), merge, dismiss | ✅ | |
+| Transparent rule-based lead scoring with factor breakdown | ✅ | |
+| Lead assignment: manual, auto (rules engine: round robin, workload, location, source, rule-based, manual), availability & capacity | ✅ | row-locked RR pointer |
+| Lead source tracking + UTM attribution fields | ✅ | |
+| Custom fields (10 types) for leads/contacts/companies/deals | ✅ | |
+| Notes, call/meeting logs, pin/edit/delete; unified timeline | ✅ | |
+| File attachments (allow-listed types, size limit, auth download) | ✅ | local disk storage |
+| CSV import wizard (mapping, duplicate strategy, per-row errors) & CSV export | ✅ | 5,000 rows/import |
+| Lead conversion → contact (+company, +deal, customer flag) | ✅ | |
+| Contacts & companies (B2B/B2C), LTV, outstanding, purchase history, deals, files, tasks | ✅ | |
+| Deals: Kanban drag & drop (dnd-kit, keyboard + menu fallback), list view, won/lost with reasons, reopen, stage history, forecast | ✅ | |
+| Settings: lead stages, pipelines & stages, custom fields, tags/sources/lost reasons | ✅ | |
+| Tests: conditions, scoring, custom fields (unit); distribution, duplicates, scoping, conversion, import, deals (integration) | ✅ | 55 tests passing |
 ## Phase 3 – Tasks, calendar, dashboard ⏳
 ## Phase 4 – Automation engine & workflow builder ⏳
 ## Phase 5 – Communication center & integrations ⏳
@@ -45,6 +64,7 @@ Status legend: ✅ done & verified · 🟡 partial · ⏳ not started · ⚠️ 
 | Date | Phase | Checks |
 | --- | --- | --- |
 | 2026-12-07 | 1 | `tsc --noEmit` ✅ · `eslint .` ✅ · unit 25/25 ✅ · integration 12/12 ✅ · manual browser login → settings/profile ✅ |
+| 2026-12-07 | 2 | `tsc` ✅ · `eslint` ✅ · vitest 55/55 ✅ · browser smoke: leads list/detail, contacts, companies, deals board/detail, settings ✅ |
 
 ## Known limitations / decisions
 
