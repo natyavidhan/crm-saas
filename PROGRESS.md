@@ -97,14 +97,14 @@ Status legend: ✅ done & verified · 🟡 partial · ⏳ not started · ⚠️ 
 | Item | Status | Notes |
 | --- | --- | --- |
 | Lead capture forms: builder (drag & drop), hosted page, JS embed, UTM capture, allowed domains, honeypot + timing token, rate limits, auto-assignment, workflow trigger | ✅ | built by a delegated agent; 29 unit + 19 integration tests |
-| Campaign engine (segments, one-time/drip/scheduled, enrolment, suppression, attribution) | 🟡 | server engine exists; campaigns UI not built yet |
+| Campaigns: segments (rule builder + live preview), one-time/drip/scheduled campaigns, step editor, pause/resume/cancel, analytics, suppression-list management | 🟡 | built by a delegated agent (UI, services, unit + integration tests); the agent was stopped during its final verification pass – whole-project `tsc` passes, but its browser checks and the full test suite were not re-run before publishing |
 
 ## Phase 7 – Products, quotations, invoices, reports 🟡
 
 | Item | Status | Notes |
 | --- | --- | --- |
 | Products, categories, tax rates; quotations; GST invoices (CGST/SGST/IGST), numbering per FY, payments, PDFs | ✅ | built by a delegated agent; 35 unit + 10 integration tests; invoices are only titled “Tax Invoice” when required GST details are present |
-| Reports module with filters, CSV/PDF export | ⏳ | |
+| Reports: sales, revenue, conversion, marketing, employee performance, acquisition, retention, lead sources, automation, forecasting, follow-up effectiveness; filters; CSV and PDF export | 🟡 | built by a delegated agent (report modules, pages, export routes, unit + integration tests); stopped during its final verification pass – whole-project `tsc` passes, browser checks and full test suite not re-run before publishing |
 
 ## Phase 8 – AI, security hardening, testing ✅
 
@@ -120,7 +120,7 @@ Status legend: ✅ done & verified · 🟡 partial · ⏳ not started · ⚠️ 
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Multi-stage Dockerfile (web standalone, bundled worker, tools) + production Compose (migrate → web/worker) | 🟡 | compose validated; image build verification pending |
+| Multi-stage Dockerfile (web standalone, bundled worker, tools) + production Compose (migrate → web/worker) | 🟡 | all three images built successfully (commit 5800d31); compose config validated; running the full container stack end-to-end was not done |
 | Health endpoints (`/api/health`, worker health server) | ✅ | |
 | README, deployment, integrations, API, backup/restore, security docs; demo accounts; known limitations | ✅ | |
 
@@ -131,8 +131,10 @@ Status legend: ✅ done & verified · 🟡 partial · ⏳ not started · ⚠️ 
 | 2026-12-07 | 1 | `tsc --noEmit` ✅ · `eslint .` ✅ · unit 25/25 ✅ · integration 12/12 ✅ · manual browser login → settings/profile ✅ |
 | 2026-12-07 | 2 | `tsc` ✅ · `eslint` ✅ · vitest 55/55 ✅ · browser smoke: leads list/detail, contacts, companies, deals board/detail, settings ✅ |
 | 2026-12-07 | 3–4 | `tsc` ✅ · vitest 72/72 ✅ · browser: tasks, calendar, dashboard, workflow builder, live run through worker ✅ |
-| 2026-12-07 | 8 | E2E lead-to-revenue scenario ✅ (1.0 min, real worker) · automation recovery tests 13/13 ✅ · mobile overflow check on all pages ✅ |
 | 2026-12-07 | 5 (+forms, commerce) | `tsc` ✅ · `eslint` on changed paths ✅ · vitest 196/196 ✅ · browser: integrations (all tabs), API key round trip, templates, data export, audit log, CSP check on 20+ pages without violations ✅ |
+
+| 2026-12-07 | 8 | E2E lead-to-revenue scenario ✅ (1.0 min, real worker) · automation recovery tests 13/13 ✅ · mobile overflow check on all pages ✅ |
+| 2026-12-07 | 9 | Docker images (web, worker, tools) built ✅ · `npm audit --omit=dev` 0 vulnerabilities ✅ · whole-project `tsc` ✅ (incl. campaigns + reports) |
 
 ## Known limitations / decisions
 

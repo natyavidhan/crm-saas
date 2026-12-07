@@ -4,6 +4,7 @@ import { createOrganizationDefaults } from "../src/server/services/org-defaults"
 import { seedSampleData } from "./seed-sample-data";
 import { seedCommerceData } from "./seed-commerce";
 import { seedFormsData } from "./seed-forms";
+import { seedCampaignsData } from "./seed-campaigns";
 
 export const DEMO_ORG_SLUG = "acme-demo";
 
@@ -90,5 +91,7 @@ export async function seedDemo() {
   await seedFormsData(org.id, users);
   // Products, quotations, invoices and payments (needs the deals created above).
   await seedCommerceData(org.id, users);
+  // Segments and campaigns (sandbox sends; needs the contacts and leads above).
+  await seedCampaignsData(org.id, users);
   console.info(`✓ Demo organisation ready. Sign in with any demo user (password: ${process.env.SEED_DEMO_PASSWORD ? "<SEED_DEMO_PASSWORD>" : password}).`);
 }
