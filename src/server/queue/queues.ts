@@ -35,6 +35,7 @@ export interface WebhookJob {
 export interface MaintenanceJob {
   kind:
     | "task-reminder"
+    | "calendar-sync"
     | "outbox-sweep"
     | "overdue-tasks"
     | "task-reminders"

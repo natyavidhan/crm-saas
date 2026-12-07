@@ -100,6 +100,17 @@ export async function scheduleReminder(task: Pick<Task, "id" | "organizationId" 
   }
 }
 
+/** Queues a Google Calendar sync for meetings (no-op when the integration is not configured). */
+async function queueCalendarSync(task: Pick<Task, "id" | "organizationId" | "type" | "googleEventId">) {
+  if (task.type !== "MEETING" && !task.googleEventId) return;
+  if (!process.env.GOOGLE_CLIENT_ID) return;
+  try {
+    await enqueue("maintenance", "calendar-sync", { kind: "calendar-sync", taskId: task.id, organizationId: task.organizationId }, { jobId: jobId("gcal", task.id, Date.now()) });
+  } catch (error) {
+    console.error(`[tasks] could not queue calendar sync for ${task.id}:`, (error as Error).message);
+  }
+}
+
 function relatedTarget(t: { leadId: string | null; contactId: string | null; companyId: string | null; dealId: string | null }) {
   return { leadId: t.leadId, contactId: t.contactId, companyId: t.companyId, dealId: t.dealId };
 }
@@ -295,6 +306,7 @@ export async function createTask(ctx: Ctx, input: unknown, opts: CreateTaskOptio
     return t;
   });
   await scheduleReminder(task);
+  await queueCalendarSync(task);
   if (task.assigneeId && task.assigneeId !== ctx.userId) {
     await notifyUsers(ctx.organizationId, [task.assigneeId], {
       type: "task.assigned",
@@ -330,6 +342,7 @@ export async function updateTask(ctx: Ctx, id: string, input: unknown) {
   }
   const updated = await db.task.update({ where: { id }, data: patch });
   await scheduleReminder(updated);
+  await queueCalendarSync(updated);
   if (data.assigneeId && data.assigneeId !== before.assigneeId && data.assigneeId !== ctx.userId) {
     await notifyUsers(ctx.organizationId, [data.assigneeId], { type: "task.assigned", title: "Task assigned to you", body: updated.title, link: `/tasks?task=${id}` });
   }
