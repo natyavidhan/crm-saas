@@ -5,7 +5,8 @@ import { prisma } from "@/server/db";
 import { createWorkflow, publishWorkflow, saveDraft, testWorkflow, runWorkflowNow } from "@/server/services/workflow.service";
 import { changeLeadStage, createLead } from "@/server/services/lead.service";
 import { processDomainEvent, retryExecution } from "@/server/automation/engine";
-import { processOverdueTasks, runScheduledWorkflow } from "@/server/automation/maintenance";
+import { processOverdueTasks, runScheduledWorkflow, sweepStalledExecutions, sweepStalledMessages } from "@/server/automation/maintenance";
+import { getQueue, jobId } from "@/server/queue/queues";
 import { createIncomingWebhook, receiveIncomingWebhook } from "@/server/services/webhook.service";
 import { queueMessage, suppressAddress } from "@/server/messaging/outbound";
 import { hmacSha256Hex } from "@/server/security/crypto";
@@ -76,6 +77,45 @@ describe("automation engine", () => {
     const done = await prisma.workflowExecution.findUniqueOrThrow({ where: { id: exec.id }, include: { steps: true } });
     expect(done.status).toBe("COMPLETED");
     expect(done.steps.find((s) => s.nodeKey === "nudge")?.status).toBe("COMPLETED");
+  });
+
+  it("resumes a waiting execution whose delayed job was lost (e.g. Redis restored from an older state)", async () => {
+    const { users } = await createOrgWithUsers(["ORG_ADMIN", "SALES_EXECUTIVE"]);
+    const admin = users.ORG_ADMIN.ctx;
+    const wf = await createWorkflow(admin, { name: "Welcome (lost job)", template: "welcome-lead" });
+    await publishWorkflow(admin, wf.id, { activate: true });
+    await createLead(admin, { firstName: "Kavya", email: "kavya@example.com", ownerId: users.SALES_EXECUTIVE.id });
+    expect((await drainQueues()).errors).toEqual([]);
+    const exec = await prisma.workflowExecution.findFirstOrThrow({ where: { workflowId: wf.id } });
+    expect(exec.status).toBe("WAITING");
+
+    // Simulate the delayed job disappearing and the resume time having passed.
+    for (const job of await delayedJobs("workflows")) if (job.data.executionId === exec.id) await job.remove();
+    await prisma.workflowExecution.update({ where: { id: exec.id }, data: { nextResumeAt: new Date(Date.now() - 10 * 60_000) } });
+    expect(await sweepStalledExecutions()).toMatchObject({ requeued: 1 });
+    expect(await sweepStalledExecutions()).toMatchObject({ requeued: 0 }); // idempotent: job already queued
+
+    expect((await drainQueues()).errors).toEqual([]);
+    const done = await prisma.workflowExecution.findUniqueOrThrow({ where: { id: exec.id }, include: { steps: true } });
+    expect(done.status).toBe("COMPLETED");
+    expect(done.steps.filter((s) => s.nodeKey === "replied")).toHaveLength(1);
+  });
+
+  it("re-queues an outbound message whose job was lost, without sending it twice", async () => {
+    const { users } = await createOrgWithUsers(["ORG_ADMIN"]);
+    const admin = users.ORG_ADMIN.ctx;
+    const { lead } = await createLead(admin, { firstName: "Isha", email: "isha@example.com" });
+    const msg = await queueMessage(admin.organizationId, { channel: "EMAIL", leadId: lead.id, subject: "Hello", body: "Hi Isha", purpose: "transactional" });
+    expect(msg.status).toBe("QUEUED");
+    await (await getQueue("messages").getJob(jobId("msg", msg.id, 0)))?.remove();
+    await prisma.message.update({ where: { id: msg.id }, data: { queuedAt: new Date(Date.now() - 20 * 60_000) } });
+    const swept = await sweepStalledMessages();
+    expect(swept.requeued).toBeGreaterThanOrEqual(1);
+    expect((await drainQueues({ only: ["messages"] })).errors).toEqual([]);
+    expect((await prisma.message.findUniqueOrThrow({ where: { id: msg.id } })).status).toBe("SANDBOX");
+    await prisma.message.update({ where: { id: msg.id }, data: { queuedAt: new Date(Date.now() - 20 * 60_000) } });
+    await sweepStalledMessages(); // delivered messages are not picked up again
+    expect(await prisma.message.count({ where: { id: msg.id, status: "SANDBOX" } })).toBe(1);
   });
 
   it("never runs twice for the same event and replays completed steps without side effects", async () => {

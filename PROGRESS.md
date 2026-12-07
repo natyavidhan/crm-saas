@@ -106,8 +106,23 @@ Status legend: ✅ done & verified · 🟡 partial · ⏳ not started · ⚠️ 
 | Products, categories, tax rates; quotations; GST invoices (CGST/SGST/IGST), numbering per FY, payments, PDFs | ✅ | built by a delegated agent; 35 unit + 10 integration tests; invoices are only titled “Tax Invoice” when required GST details are present |
 | Reports module with filters, CSV/PDF export | ⏳ | |
 
-## Phase 8 – AI, security hardening, testing 🟡
-## Phase 9 – Deployment & documentation ⏳
+## Phase 8 – AI, security hardening, testing ✅
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| AI features (drafts with approval, summaries/sentiment, record insights, NL search, performance summary) | ✅ | see Phase 5; tested against fake providers |
+| Security headers, CSP nonces, frame policy, SSRF guards, rate limits, audit log, data export/erasure | ✅ | see [docs/SECURITY.md](docs/SECURITY.md) |
+| Self-healing maintenance: re-queues delayed workflow steps and outbound messages whose jobs went missing | ✅ | integration-tested |
+| Mobile layout: no horizontal overflow at 390 px on all pages | ✅ | measured with Playwright |
+| End-to-end test of the full lead-to-revenue scenario (11 steps) through the UI with a running worker | ✅ | `tests/e2e/lead-to-revenue.spec.ts` |
+
+## Phase 9 – Deployment & documentation 🟡
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Multi-stage Dockerfile (web standalone, bundled worker, tools) + production Compose (migrate → web/worker) | 🟡 | compose validated; image build verification pending |
+| Health endpoints (`/api/health`, worker health server) | ✅ | |
+| README, deployment, integrations, API, backup/restore, security docs; demo accounts; known limitations | ✅ | |
 
 ## Verification log
 
@@ -116,6 +131,7 @@ Status legend: ✅ done & verified · 🟡 partial · ⏳ not started · ⚠️ 
 | 2026-12-07 | 1 | `tsc --noEmit` ✅ · `eslint .` ✅ · unit 25/25 ✅ · integration 12/12 ✅ · manual browser login → settings/profile ✅ |
 | 2026-12-07 | 2 | `tsc` ✅ · `eslint` ✅ · vitest 55/55 ✅ · browser smoke: leads list/detail, contacts, companies, deals board/detail, settings ✅ |
 | 2026-12-07 | 3–4 | `tsc` ✅ · vitest 72/72 ✅ · browser: tasks, calendar, dashboard, workflow builder, live run through worker ✅ |
+| 2026-12-07 | 8 | E2E lead-to-revenue scenario ✅ (1.0 min, real worker) · automation recovery tests 13/13 ✅ · mobile overflow check on all pages ✅ |
 | 2026-12-07 | 5 (+forms, commerce) | `tsc` ✅ · `eslint` on changed paths ✅ · vitest 196/196 ✅ · browser: integrations (all tabs), API key round trip, templates, data export, audit log, CSP check on 20+ pages without violations ✅ |
 
 ## Known limitations / decisions

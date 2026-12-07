@@ -1,0 +1,141 @@
+# Production-style stack: PostgreSQL, Redis, one-off migrations, web app and background worker.
+#
+#   cp .env.example .env.production      # fill in AUTH_SECRET, ENCRYPTION_KEY, APP_URL, POSTGRES_PASSWORD…
+#   docker compose --env-file .env.production up -d --build
+#   docker compose --env-file .env.production --profile seed up seed   # optional demo data
+#
+# Put a TLS-terminating reverse proxy (Caddy, nginx, Traefik, a cloud load balancer) in front of
+# `web` and set APP_URL to the public https URL. See docs/DEPLOYMENT.md.
+name: crm
+
+x-app-env: &app-env
+  NODE_ENV: production
+  TZ: ${TZ:-Asia/Kolkata}
+  APP_URL: ${APP_URL:?set APP_URL}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-crm}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-crm}?schema=public
+  REDIS_URL: redis://redis:6379/0
+  AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET}
+  AUTH_TRUST_HOST: "true"
+  AUTH_REQUIRE_EMAIL_VERIFICATION: ${AUTH_REQUIRE_EMAIL_VERIFICATION:-true}
+  ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY}
+  ENCRYPTION_KEY_PREVIOUS: ${ENCRYPTION_KEY_PREVIOUS:-}
+  PLATFORM_MAIL_TRANSPORT: ${PLATFORM_MAIL_TRANSPORT:-log}
+  MAIL_FROM: ${MAIL_FROM:-CRM <no-reply@example.com>}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_SECURE: ${SMTP_SECURE:-false}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  ALLOW_PRIVATE_WEBHOOK_URLS: "false"
+  ALLOW_PRIVATE_SMTP_HOSTS: ${ALLOW_PRIVATE_SMTP_HOSTS:-false}
+  ALLOW_PRIVATE_AI_BASE_URL: ${ALLOW_PRIVATE_AI_BASE_URL:-false}
+  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+  OUTBOUND_MESSAGES_PER_MINUTE: ${OUTBOUND_MESSAGES_PER_MINUTE:-60}
+  API_RATE_LIMIT_PER_MINUTE: ${API_RATE_LIMIT_PER_MINUTE:-120}
+  AI_ORG_REQUESTS_PER_MINUTE: ${AI_ORG_REQUESTS_PER_MINUTE:-60}
+  AI_ORG_REQUESTS_PER_DAY: ${AI_ORG_REQUESTS_PER_DAY:-2000}
+  AI_USER_REQUESTS_PER_MINUTE: ${AI_USER_REQUESTS_PER_MINUTE:-15}
+  WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
+  DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-10}
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-crm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-crm}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # BullMQ requires noeviction; append-only persistence keeps queued jobs across restarts.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Applies database migrations and syncs roles/permissions, then exits.
+  migrate:
+    build:
+      context: .
+      target: tools
+      args:
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Orbit CRM}
+    image: crm-tools:latest
+    environment:
+      <<: *app-env
+      SEED_DEMO: "false"
+    command: ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/seed.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Orbit CRM}
+    image: crm-web:latest
+    restart: unless-stopped
+    environment: *app-env
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      - uploads:/app/.data/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      target: worker
+    image: crm-worker:latest
+    restart: unless-stopped
+    environment: *app-env
+    volumes:
+      - uploads:/app/.data/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  # Optional demo organisation and users (password from SEED_DEMO_PASSWORD).
+  seed:
+    image: crm-tools:latest
+    profiles: ["seed"]
+    environment:
+      <<: *app-env
+      SEED_DEMO: "true"
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:?set SEED_DEMO_PASSWORD for demo users}
+    command: ["npx", "tsx", "prisma/seed.ts"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pg_data:
+  redis_data:
+  uploads:

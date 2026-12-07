@@ -21,6 +21,8 @@ import {
   runScheduledWorkflow,
   sendTaskReminder,
   sweepOutbox,
+  sweepStalledExecutions,
+  sweepStalledMessages,
   sweepTaskReminders,
 } from "@/server/automation/maintenance";
 import { deliverMessage, markFinalFailure, OutboundRateLimited } from "@/server/messaging/outbound";
@@ -76,6 +78,8 @@ startWorker<MaintenanceJob & { eventId?: string }>(QUEUES.maintenance, async (jo
   switch (job.data.kind) {
     case "outbox-sweep":
       return sweepOutbox();
+    case "stalled-executions":
+      return { executions: await sweepStalledExecutions(), messages: await sweepStalledMessages() };
     case "overdue-tasks":
       return processOverdueTasks();
     case "task-reminders":
@@ -105,6 +109,7 @@ async function registerSchedulers() {
   await every("task-reminders", 5 * 60_000);
   await every("availability-reset", 15 * 60_000);
   await every("campaign-scheduler", 60_000);
+  await every("stalled-executions", 10 * 60_000);
   await q.upsertJobScheduler("customer-inactivity", { pattern: "15 * * * *" }, { name: "customer-inactivity", data: { kind: "customer-inactivity" } });
   const res = await resyncAllSchedules();
   log("info", "schedulers registered", { scheduledWorkflows: res.scheduled });

@@ -6,6 +6,7 @@ import { getQueue, enqueue, jobId } from "@/server/queue/queues";
 import { withEvents } from "@/server/events/events";
 import { notifyUsers } from "@/server/services/notification.service";
 import { startExecution } from "@/server/automation/engine";
+import { scheduleDelivery } from "@/server/messaging/outbound";
 import { evaluateGroup, type ConditionGroup } from "@/server/automation/conditions";
 import { formatDue } from "@/lib/format";
 
@@ -24,6 +25,68 @@ export async function sweepOutbox() {
     const job = await queue.getJob(id);
     if (!job) {
       await queue.add("process", { eventId: e.id }, { jobId: id });
+      requeued++;
+    } else if (await job.isFailed()) {
+      await job.retry();
+      requeued++;
+    }
+  }
+  return { checked: stale.length, requeued };
+}
+
+/**
+ * Self-healing for delayed workflow steps: if a WAITING execution is more than 5 minutes past its
+ * resume time and the delayed job is no longer in Redis (e.g. Redis data was lost or the database was
+ * restored from a backup), the steps after the delay are queued again. Job ids are deterministic and
+ * steps are idempotent, so this never runs a step twice.
+ */
+export async function sweepStalledExecutions() {
+  const stalled = await prisma.workflowExecution.findMany({
+    where: { status: "WAITING", nextResumeAt: { lt: new Date(Date.now() - 5 * 60_000) } },
+    orderBy: { nextResumeAt: "asc" },
+    take: 200,
+    select: { id: true, version: { select: { definition: true } }, steps: { select: { nodeKey: true, nodeType: true, status: true } } },
+  });
+  const queue = getQueue("workflows");
+  let requeued = 0;
+  for (const exec of stalled) {
+    const def = exec.version.definition as unknown as { edges?: { source: string; target: string }[] } | null;
+    const done = new Set(exec.steps.map((s) => s.nodeKey));
+    const delays = exec.steps.filter((s) => s.nodeType === "DELAY" && s.status === "COMPLETED").map((s) => s.nodeKey);
+    const pending = (def?.edges ?? []).filter((e) => delays.includes(e.source) && !done.has(e.target)).map((e) => e.target);
+    for (const nodeKey of pending) {
+      const id = jobId("wfx", exec.id, nodeKey);
+      const job = await queue.getJob(id);
+      if (!job) {
+        await queue.add("node", { executionId: exec.id, nodeKey }, { jobId: id });
+        requeued++;
+      } else if (await job.isFailed()) {
+        await job.retry();
+        requeued++;
+      }
+    }
+  }
+  return { checked: stalled.length, requeued };
+}
+
+/**
+ * Re-queues outbound messages that are still QUEUED/SCHEDULED more than 10 minutes after they were
+ * due but have no job in Redis. Delivery is status-guarded, so a message is never sent twice.
+ */
+export async function sweepStalledMessages() {
+  const cutoff = new Date(Date.now() - 10 * 60_000);
+  const stale = await prisma.message.findMany({
+    where: { OR: [{ status: "QUEUED", queuedAt: { lt: cutoff } }, { status: "SCHEDULED", scheduledAt: { lt: cutoff } }] },
+    orderBy: { createdAt: "asc" },
+    take: 500,
+    select: { id: true, scheduledAt: true },
+  });
+  const queue = getQueue("messages");
+  let requeued = 0;
+  for (const m of stale) {
+    const job = await queue.getJob(jobId("msg", m.id, m.scheduledAt?.getTime() ?? 0));
+    if (!job) {
+      await scheduleDelivery(m);
       requeued++;
     } else if (await job.isFailed()) {
       await job.retry();

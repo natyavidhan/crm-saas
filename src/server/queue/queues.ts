@@ -42,7 +42,8 @@ export interface MaintenanceJob {
     | "customer-inactivity"
     | "scheduled-workflow"
     | "campaign-scheduler"
-    | "availability-reset";
+    | "availability-reset"
+    | "stalled-executions";
   workflowId?: string;
   taskId?: string;
   organizationId?: string;

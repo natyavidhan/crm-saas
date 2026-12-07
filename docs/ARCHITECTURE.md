@@ -140,32 +140,46 @@ Money is stored as `Decimal(14,2)`; quantities as `Decimal(12,3)`; tax rates `De
 ## 5. Folder structure
 
 ```
-prisma/                 schema, migrations, seed
+prisma/                 schema, migrations, seed (RBAC sync + demo data: seed-*.ts)
 src/
+  proxy.ts              per-request CSP nonce + frame policy (Next.js proxy)
   app/
     (auth)/             login, register, verify-email, forgot/reset password, invite acceptance
     (app)/              authenticated shell: overview, leads, contacts, companies, deals, inbox,
                         automations, campaigns, tasks, calendar, forms, products, quotations,
                         invoices, reports, integrations, team, settings, admin (super admin)
-    api/                auth, realtime (SSE), public forms, webhooks, v1 REST, files, exports, pdf
-    f/[slug]            hosted public form;  embed/[slug] iframe form;  u/[token] unsubscribe
+    api/                auth, realtime (SSE), health, v1 REST + OpenAPI, public forms, webhooks,
+                        files, exports (CSV/JSON), quotation/invoice/report PDFs, tracking
+    f/[slug]            hosted public form;  embed/[slug] iframe form;  u/[token] unsubscribe;
+                        r/[token] click tracking
   components/ui         shadcn/ui primitives
-  components/*          app components (shell, data-table, timeline, kanban, workflow builder…)
-  lib/                  env, utils, formatters, validation helpers (client-safe)
+  components/*          app components (shell, data controls, timeline, charts, AI panels,
+                        commerce editor, forms, campaigns, reports)
+  lib/                  formatters, merge tags, utils (client-safe)
   server/
-    db.ts               Prisma client + tenant extension
-    auth/               Auth.js config, session/context helpers, password hashing
-    rbac/               roles, permissions, authorize()
-    services/           domain services (leads, contacts, deals, tasks, …)
-    automation/         triggers, conditions, actions, executor, graph validation
-    integrations/       email (smtp/resend/sandbox), whatsapp, google calendar, ai, webhooks
-    queue/              BullMQ queues, job names, redis connection
-    realtime/           pub/sub publisher + SSE hub
-    reports/            analytics queries
-    pdf/                pdf renderers
-  worker/               worker entry + processors
-tests/                  unit/, integration/, e2e/
-docs/                   architecture, API, deployment, integrations, operations
+    db.ts               Prisma client + tenant extension (tenantDb)
+    env.ts, context.ts  lazy env validation; request context (Ctx), authorize(), ownership filters
+    auth/               session resolution (Auth.js config in src/auth.ts)
+    rbac/               roles, permissions, DB sync
+    security/           crypto (AES-GCM, HMAC), passwords, rate limits, SSRF-safe fetch
+    services/           domain services (leads, contacts, deals, tasks, inbox, templates,
+                        integrations, campaigns, segments, forms, commerce, AI, data privacy…)
+    actions/            server actions (thin wrappers around services)
+    api/                REST API auth (API keys, scopes), serializers, OpenAPI document
+    automation/         catalogue, conditions, graph validation, engine, actions, maintenance
+    messaging/          provider adapters (Resend/SMTP/WhatsApp/sandbox), outbound pipeline
+    marketing/          segment evaluation, campaign runner
+    integrations/       credentials, integration logs, inbound webhook verification
+    ai/                 provider layer (Anthropic SDK, OpenAI, OpenAI-compatible), PII redaction
+    forms/, commerce/   form definitions/spam rules; GST maths, numbering, compliance
+    queue/, events/     BullMQ queues; transactional outbox (DomainEvent)
+    realtime/           Redis pub/sub publisher + SSE hub
+    reports/            dashboard and report queries, CSV/PDF export
+    pdf/                pdfkit renderers
+  worker/               worker entry (queues, schedulers, health server); bundled to dist/worker.mjs
+tests/                  unit/, integration/ (real PostgreSQL + Redis), e2e/ (Playwright)
+docs/                   architecture, API, deployment, integrations, backup, security
+Dockerfile, docker-compose.yml   production images (web, worker, tools) and stack
 ```
 
 ## 6. Implementation phases
