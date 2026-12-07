@@ -35,12 +35,11 @@ export async function logActivity(tx: TenantTx | TenantDb, ctx: Ctx, input: Acti
     } as Prisma.ActivityUncheckedCreateInput,
   });
   const touch = { lastActivityAt: now };
-  await Promise.all([
-    input.leadId ? tx.lead.updateMany({ where: { id: input.leadId }, data: touch }) : null,
-    input.contactId ? tx.contact.updateMany({ where: { id: input.contactId }, data: touch }) : null,
-    input.companyId ? tx.company.updateMany({ where: { id: input.companyId }, data: touch }) : null,
-    input.dealId ? tx.deal.updateMany({ where: { id: input.dealId }, data: touch }) : null,
-  ]);
+  // Sequential on purpose: `tx` may be an interactive transaction, which runs one query at a time.
+  if (input.leadId) await tx.lead.updateMany({ where: { id: input.leadId }, data: touch });
+  if (input.contactId) await tx.contact.updateMany({ where: { id: input.contactId }, data: touch });
+  if (input.companyId) await tx.company.updateMany({ where: { id: input.companyId }, data: touch });
+  if (input.dealId) await tx.deal.updateMany({ where: { id: input.dealId }, data: touch });
   return activity;
 }
 

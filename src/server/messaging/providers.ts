@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { getConnectedCredentials, type SmtpCredentials } from "@/server/integrations/credentials";
+import { getConnectedCredentials, WHATSAPP_DEFAULT_API_VERSION, type SmtpCredentials } from "@/server/integrations/credentials";
 import { IntegrationError } from "@/server/errors";
 
 /**
@@ -122,7 +122,7 @@ export async function sendWhatsApp(organizationId: string, payload: WhatsAppPayl
   const wa = await getConnectedCredentials(organizationId, "WHATSAPP");
   if (!wa) return { mode: "sandbox", provider: "sandbox" };
   const c = wa.credentials;
-  const version = c.apiVersion || "v21.0";
+  const version = c.apiVersion || WHATSAPP_DEFAULT_API_VERSION;
   const body =
     payload.kind === "text"
       ? { messaging_product: "whatsapp", recipient_type: "individual", to: payload.to, type: "text", text: { preview_url: false, body: payload.body } }

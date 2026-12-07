@@ -12,6 +12,7 @@ import { getCustomFieldDefs } from "@/server/services/custom-field.service";
 import { memberOptions } from "@/server/services/options.service";
 import { tenantDb } from "@/server/db";
 import { PageHeader } from "@/components/shared/page-header";
+import { Button } from "@/components/ui/button";
 import { DetailItem, DetailList, Panel, Stat } from "@/components/crm/detail";
 import { CustomFieldValue } from "@/components/crm/custom-fields";
 import { LifecycleBadge } from "@/components/crm/badges";
@@ -68,6 +69,16 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
         description={[company.industry, [company.city, company.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || undefined}
         actions={
           <>
+            {can(ctx, "quotations.manage") ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/quotations/new?companyId=${company.id}`}>New quotation</Link>
+              </Button>
+            ) : null}
+            {can(ctx, "invoices.manage") ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/invoices/new?companyId=${company.id}`}>New invoice</Link>
+              </Button>
+            ) : null}
             {canWrite ? (
               <CompanyFormDialog
                 mode="edit"

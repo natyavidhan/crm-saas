@@ -85,11 +85,10 @@ export async function leadSignals(db: TenantDb | TenantTx, leadId: string): Prom
     include: { source: { select: { name: true } }, stage: { select: { type: true, position: true } } },
   });
   if (!lead) return null;
-  const [openStages, activityCount, inbound] = await Promise.all([
-    db.leadStage.findMany({ where: { type: "OPEN" }, select: { position: true }, orderBy: { position: "asc" } }),
-    db.activity.count({ where: { leadId, type: { in: ["NOTE", "CALL", "MEETING", "EMAIL", "WHATSAPP"] } } }),
-    db.message.count({ where: { direction: "INBOUND", conversation: { leadId } } }),
-  ]);
+  // Sequential: `db` may be a transaction client (one query at a time).
+  const openStages = await db.leadStage.findMany({ where: { type: "OPEN" }, select: { position: true }, orderBy: { position: "asc" } });
+  const activityCount = await db.activity.count({ where: { leadId, type: { in: ["NOTE", "CALL", "MEETING", "EMAIL", "WHATSAPP"] } } });
+  const inbound = await db.message.count({ where: { direction: "INBOUND", conversation: { leadId } } });
   const idx = openStages.findIndex((s) => s.position === lead.stage.position);
   const stageProgress = lead.stage.type === "OPEN" && openStages.length > 1 && idx >= 0 ? idx / (openStages.length - 1) : 0;
   return {

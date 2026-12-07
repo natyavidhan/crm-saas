@@ -10,6 +10,8 @@ export interface ClientAppContext {
   roleName: string;
   permissions: string[];
   memberships: { organizationId: string; organizationName: string; roleKey: string; roleName: string }[];
+  /** AI provider connected and the user may use AI features. */
+  aiEnabled: boolean;
 }
 
 const Ctx = createContext<(ClientAppContext & { can: (p: Permission | Permission[]) => boolean }) | null>(null);

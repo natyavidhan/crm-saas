@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePageSession } from "@/server/auth/session";
+import { aiAvailability } from "@/server/ai/provider";
+import { AiInsightsPanel } from "@/components/ai/ai-insights-panel";
 import { can } from "@/server/context";
 import { NotFoundError } from "@/server/errors";
 import { getDeal, getDealFormOptions } from "@/server/services/deal.service";
@@ -37,13 +39,15 @@ export default async function DealDetailPage({ params }: { params: Promise<{ id:
     throw e;
   }
   const target = { dealId: id };
-  const [timeline, files, tasks, users, options] = await Promise.all([
+  const [timeline, files, tasks, users, options, ai] = await Promise.all([
     listTimeline(ctx, target),
     listAttachments(ctx, target),
     listTasksForRecord(ctx, target),
     memberOptions(ctx),
     getDealFormOptions(ctx),
+    aiAvailability(ctx.organizationId),
   ]);
+  const aiOn = ai.enabled && can(ctx, "ai.use");
   const canWrite = can(ctx, "deals.write");
   const cf = (deal.customFields as Record<string, unknown>) ?? {};
   const probability = deal.probability ?? deal.stage.probability;
@@ -65,6 +69,11 @@ export default async function DealDetailPage({ params }: { params: Promise<{ id:
             {can(ctx, "quotations.manage") ? (
               <Button asChild size="sm" variant="outline">
                 <Link href={`/quotations/new?dealId=${deal.id}`}>Create quotation</Link>
+              </Button>
+            ) : null}
+            {can(ctx, "invoices.manage") ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/invoices/new?dealId=${deal.id}`}>Create invoice</Link>
               </Button>
             ) : null}
             {canWrite ? (
@@ -137,6 +146,7 @@ export default async function DealDetailPage({ params }: { params: Promise<{ id:
           </Tabs>
         </div>
         <aside className="grid content-start gap-4">
+          {aiOn ? <AiInsightsPanel type="deal" id={deal.id} /> : null}
           <Panel title="Deal details">
             <DetailList>
               <DetailItem label="Value">{formatMoney(deal.value.toString(), deal.currency)}</DetailItem>

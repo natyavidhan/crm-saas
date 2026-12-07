@@ -25,7 +25,7 @@ const gstin = str(15)
   .refine((v) => !v || validateGstin(v).valid, "Invalid GSTIN.");
 
 export const contactInputSchema = z.object({
-  firstName: z.string().trim().min(1, "First name is required.").max(100),
+  firstName: z.string({ error: "First name is required." }).trim().min(1, "First name is required.").max(100),
   lastName: str(100),
   email,
   phone: str(32),
@@ -50,7 +50,7 @@ export const contactInputSchema = z.object({
 });
 
 export const companyInputSchema = z.object({
-  name: z.string().trim().min(1, "Company name is required.").max(200),
+  name: z.string({ error: "Company name is required." }).trim().min(1, "Company name is required.").max(200),
   domain: str(200),
   industry: str(100),
   size: str(40),

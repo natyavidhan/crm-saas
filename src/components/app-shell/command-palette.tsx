@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
+  BotIcon,
   Building2Icon,
   CheckSquareIcon,
   ContactIcon,
@@ -31,6 +32,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { useApp } from "@/components/app-shell/app-context";
 import { visibleNav } from "@/components/app-shell/nav-config";
 import { globalSearchAction, type SearchResult } from "@/server/actions/search.actions";
+import { aiSearchAction } from "@/server/actions/ai.actions";
+import { toast } from "sonner";
 
 const TYPE_ICONS = { lead: UserPlusIcon, contact: ContactIcon, company: Building2Icon, deal: HandshakeIcon } as const;
 
@@ -43,6 +46,7 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, startSearch] = useTransition();
+  const [asking, startAsk] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -87,6 +91,19 @@ export function CommandPalette() {
     router.push(href);
   }
 
+  function askAi() {
+    const q = query.trim();
+    startAsk(async () => {
+      const res = await aiSearchAction(q);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.info(`AI search: ${res.data.explanation}`);
+      go(res.data.href);
+    });
+  }
+
   const quickActions = [
     { label: "New lead", href: "/leads?new=1", icon: UserPlusIcon, show: app.can("leads.create") },
     { label: "New contact", href: "/contacts?new=1", icon: ContactIcon, show: app.can("contacts.write") },
@@ -118,6 +135,15 @@ export function CommandPalette() {
                 </CommandItem>
               );
             })}
+          </CommandGroup>
+        ) : null}
+        {app.aiEnabled && query.trim().length >= 3 ? (
+          <CommandGroup heading="Ask AI">
+            <CommandItem value={`ask ai ${query}`} keywords={[query]} disabled={asking} onSelect={askAi}>
+              {asking ? <Spinner /> : <BotIcon />}
+              <span className="truncate">Find with AI: “{query.trim()}”</span>
+              <CommandShortcut>filters</CommandShortcut>
+            </CommandItem>
           </CommandGroup>
         ) : null}
         {quickActions.length ? (

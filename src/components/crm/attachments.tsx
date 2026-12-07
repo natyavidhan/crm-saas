@@ -9,8 +9,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { useServerAction } from "@/hooks/use-server-action";
 import { deleteAttachmentAction } from "@/server/actions/timeline.actions";
-import { formatRelative } from "@/lib/format";
 import type { TimelineTarget } from "@/components/crm/timeline";
+import { RelativeTime } from "@/components/shared/relative-time";
 
 export interface AttachmentItem {
   id: string;
@@ -84,7 +84,7 @@ export function Attachments({ items, target, path, canWrite }: { items: Attachme
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{a.fileName}</p>
                 <p className="text-xs text-muted-foreground">
-                  {size(a.sizeBytes)} · {a.uploadedBy ?? "Unknown"} · {formatRelative(a.createdAt)}
+                  {size(a.sizeBytes)} · {a.uploadedBy ?? "Unknown"} · <RelativeTime date={a.createdAt} />
                 </p>
               </div>
               <Button asChild variant="ghost" size="icon-sm" aria-label={`Download ${a.fileName}`}>

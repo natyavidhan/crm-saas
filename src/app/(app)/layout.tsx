@@ -8,11 +8,14 @@ import { NotificationsBell } from "@/components/app-shell/notifications-bell";
 import { RealtimeListener } from "@/components/app-shell/realtime-listener";
 import { requirePageSession } from "@/server/auth/session";
 import { roleLabel } from "@/server/rbac/permissions";
+import { aiAvailability } from "@/server/ai/provider";
+import { can } from "@/server/context";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await requirePageSession();
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
+  const aiEnabled = can(session.ctx, "ai.use") && (await aiAvailability(session.ctx.organizationId)).enabled;
 
   return (
     <AppContextProvider
@@ -23,6 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         roleName: roleLabel(session.ctx.role),
         permissions: [...session.ctx.permissions],
         memberships: session.memberships,
+        aiEnabled,
       }}
     >
       <SidebarProvider defaultOpen={defaultOpen}>

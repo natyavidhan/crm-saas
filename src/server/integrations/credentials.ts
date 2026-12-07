@@ -10,6 +10,8 @@ export interface SmtpCredentials {
   password?: string;
   fromEmail: string;
   fromName?: string;
+  /** HMAC secret for the generic inbound-email webhook (optional). */
+  inboundSecret?: string;
 }
 
 export interface ResendCredentials {
@@ -18,6 +20,9 @@ export interface ResendCredentials {
   fromName?: string;
   webhookSecret?: string;
 }
+
+/** Default Meta Graph API version for the WhatsApp Cloud API (v26.0, July 2026). Configurable per integration. */
+export const WHATSAPP_DEFAULT_API_VERSION = "v26.0";
 
 export interface WhatsAppCredentials {
   accessToken: string;

@@ -26,6 +26,8 @@ export const TRIGGERS: TriggerDef[] = [
   { kind: "whatsapp.received", label: "WhatsApp message received", description: "An inbound WhatsApp message arrives.", event: "whatsapp.received", entity: "contact" },
   { kind: "task.overdue", label: "Follow-up overdue", description: "A task (follow-up by default) passes its due date without being completed.", event: "task.overdue", entity: "task" },
   { kind: "task.completed", label: "Task completed", description: "A task is marked as completed.", event: "task.completed", entity: "task" },
+  { kind: "quotation.accepted", label: "Quotation accepted", description: "A customer accepts a quotation (or a sent quotation is converted to an invoice).", event: "quotation.accepted", entity: "contact" },
+  { kind: "invoice.issued", label: "Invoice issued", description: "An invoice is issued with its number.", event: "invoice.issued", entity: "contact" },
   { kind: "invoice.paid", label: "Invoice paid", description: "An invoice is fully paid.", event: "invoice.paid", entity: "contact" },
   { kind: "schedule", label: "Scheduled date or time", description: "Runs on a schedule (cron) or once at a date/time, optionally for every matching record.", entity: "none" },
   { kind: "webhook.received", label: "Incoming webhook", description: "An external system calls this workflow's webhook URL.", event: "webhook.received", entity: "none" },

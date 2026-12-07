@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePageSession } from "@/server/auth/session";
+import { aiAvailability } from "@/server/ai/provider";
+import { AiInsightsPanel } from "@/components/ai/ai-insights-panel";
 import { can } from "@/server/context";
 import { NotFoundError } from "@/server/errors";
 import { getLead, getLeadFormOptions } from "@/server/services/lead.service";
@@ -38,14 +40,16 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   }
   const { lead, duplicates, scoring } = data;
   const target = { leadId: id };
-  const [timeline, files, options, users, pipelines, tasks] = await Promise.all([
+  const [timeline, files, options, users, pipelines, tasks, ai] = await Promise.all([
     listTimeline(ctx, target),
     listAttachments(ctx, target),
     getLeadFormOptions(ctx),
     memberOptions(ctx),
     listPipelines(ctx),
     listTasksForRecord(ctx, target),
+    aiAvailability(ctx.organizationId),
   ]);
+  const aiOn = ai.enabled && can(ctx, "ai.use");
   const name = [lead.firstName, lead.lastName].filter(Boolean).join(" ");
   const canWrite = can(ctx, "leads.update");
   const cf = (lead.customFields as Record<string, unknown>) ?? {};
@@ -166,6 +170,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           </Tabs>
         </div>
         <aside className="grid content-start gap-4">
+          {aiOn ? <AiInsightsPanel type="lead" id={lead.id} /> : null}
           <LeadPipelinePanel
             lead={{ id: lead.id, stageId: lead.stageId, ownerId: lead.ownerId, score: lead.score }}
             stages={options.stages.map((s) => ({ id: s.id, name: s.name, color: s.color }))}

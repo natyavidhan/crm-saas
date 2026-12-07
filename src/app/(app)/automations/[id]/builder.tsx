@@ -29,8 +29,8 @@ import { validateWorkflowGraph, type WorkflowDefinition } from "@/server/automat
 import { ACTION_ICONS, nodeTypes, type WfNode } from "./wf-node";
 import { Inspector, summarize, type BuilderOptions } from "./inspector";
 import { RunDialog } from "./run-dialog";
-import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { RelativeTime } from "@/components/shared/relative-time";
 
 interface Props {
   workflow: {
@@ -317,7 +317,7 @@ function BuilderInner({ workflow, definition, options, canManage }: Props) {
                     <span className="font-medium">v{v.version}</span>
                     {v.version === workflow.activeVersion ? <Badge variant="secondary">live</Badge> : null}
                     <span className="ml-auto text-xs text-muted-foreground">
-                      {formatRelative(v.createdAt)}
+                      <RelativeTime date={v.createdAt} />
                       {v.createdBy ? ` · ${v.createdBy}` : ""}
                     </span>
                   </DropdownMenuItem>

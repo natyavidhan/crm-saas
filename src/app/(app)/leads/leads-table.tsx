@@ -15,7 +15,7 @@ import { OwnerCell } from "@/components/crm/user-avatar";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { useServerAction } from "@/hooks/use-server-action";
 import { bulkLeadAction } from "@/server/actions/lead.actions";
-import { formatRelative } from "@/lib/format";
+import { RelativeTime } from "@/components/shared/relative-time";
 
 export interface LeadRow {
   id: string;
@@ -167,8 +167,8 @@ export function LeadsTable({
                 <TableCell>
                   <TagChips tags={r.tags} max={2} />
                 </TableCell>
-                <TableCell className="text-sm whitespace-nowrap text-muted-foreground">{r.lastActivityAt ? formatRelative(r.lastActivityAt) : "—"}</TableCell>
-                <TableCell className="pr-4 text-sm whitespace-nowrap text-muted-foreground">{formatRelative(r.createdAt)}</TableCell>
+                <TableCell className="text-sm whitespace-nowrap text-muted-foreground">{r.lastActivityAt ? <RelativeTime date={r.lastActivityAt} /> : "—"}</TableCell>
+                <TableCell className="pr-4 text-sm whitespace-nowrap text-muted-foreground"><RelativeTime date={r.createdAt} /></TableCell>
               </TableRow>
             ))}
           </TableBody>

@@ -2,6 +2,8 @@ import { prisma } from "../src/server/db";
 import { hashPassword } from "../src/server/security/password";
 import { createOrganizationDefaults } from "../src/server/services/org-defaults";
 import { seedSampleData } from "./seed-sample-data";
+import { seedCommerceData } from "./seed-commerce";
+import { seedFormsData } from "./seed-forms";
 
 export const DEMO_ORG_SLUG = "acme-demo";
 
@@ -84,5 +86,9 @@ export async function seedDemo() {
   }
 
   await seedSampleData(org.id, users);
+  // Lead capture forms with submissions linked to the website leads.
+  await seedFormsData(org.id, users);
+  // Products, quotations, invoices and payments (needs the deals created above).
+  await seedCommerceData(org.id, users);
   console.info(`✓ Demo organisation ready. Sign in with any demo user (password: ${process.env.SEED_DEMO_PASSWORD ? "<SEED_DEMO_PASSWORD>" : password}).`);
 }

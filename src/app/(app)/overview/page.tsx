@@ -5,6 +5,8 @@ import { requirePageSession } from "@/server/auth/session";
 import { can } from "@/server/context";
 import { getDashboard, resolveRange } from "@/server/reports/dashboard";
 import { memberOptions } from "@/server/services/options.service";
+import { aiAvailability } from "@/server/ai/provider";
+import { AiPerformanceSummary } from "@/components/ai/ai-performance-summary";
 import { PageHeader } from "@/components/shared/page-header";
 import { RevenueTrendChart } from "@/components/charts/revenue-trend-chart";
 
@@ -20,7 +22,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const range = resolveRange(sp.range, sp.from, sp.to);
   const orgWide = can(ctx, "leads.read.all") && can(ctx, "deals.read.all");
-  const [data, users] = await Promise.all([getDashboard(ctx, range, { ownerId: sp.owner }), orgWide ? memberOptions(ctx) : Promise.resolve([])]);
+  const [data, users, ai] = await Promise.all([getDashboard(ctx, range, { ownerId: sp.owner }), orgWide ? memberOptions(ctx) : Promise.resolve([]), aiAvailability(ctx.organizationId)]);
+  const aiOn = ai.enabled && can(ctx, "ai.use") && (can(ctx, "reports.read.all") || can(ctx, "reports.read.own"));
   const k = data.kpis;
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -49,6 +52,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           <Attention icon={ClockAlertIcon} label="Overdue tasks" value={k.overdueTasks} href="/tasks?view=overdue" tone={k.overdueTasks ? "danger" : undefined} />
           <Attention icon={ReceiptIcon} label="Outstanding invoices" value={formatMoney(k.outstanding, "INR", { compact: true })} href="/invoices?status=OVERDUE" />
         </div>
+        {aiOn ? <AiPerformanceSummary range={sp.range} from={sp.from} to={sp.to} owner={sp.owner} /> : null}
         <div className="grid gap-4 xl:grid-cols-3">
           <div className="xl:col-span-2">
             <RevenueTrendChart data={data.revenueTrend} />

@@ -17,7 +17,7 @@ const optDate = z
   .transform((v) => (v === "" || v === undefined ? (v === "" ? null : undefined) : v));
 
 export const taskInputSchema = z.object({
-  title: z.string().trim().min(1, "Title is required.").max(200),
+  title: z.string({ error: "Title is required." }).trim().min(1, "Title is required.").max(200),
   description: z.string().trim().max(5000).optional().nullable(),
   type: z.enum(["TODO", "CALL", "EMAIL", "FOLLOW_UP", "MEETING"]).default("TODO"),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"),

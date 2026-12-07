@@ -14,6 +14,7 @@ import { sendEmail, sendWhatsApp, type SendResult } from "@/server/messaging/pro
 import { escapeHtml, textToHtml } from "@/server/automation/template";
 import { normalizeEmail, normalizePhone, truncate } from "@/lib/utils-shared";
 import { getConnectedCredentials } from "@/server/integrations/credentials";
+import { whatsappPlaceholderCount } from "@/lib/merge-tags";
 
 export class RecipientMissingError extends AppError {
   constructor(message: string) {
@@ -140,6 +141,9 @@ export async function queueMessage(organizationId: string, input: QueueMessageIn
     if (!blockedReason && template?.whatsappTemplateName && template.whatsappStatus !== "APPROVED") {
       const live = await getConnectedCredentials(organizationId, "WHATSAPP");
       if (live) blockedReason = `WhatsApp template "${template.whatsappTemplateName}" is not approved by Meta yet.`;
+    }
+    if (!blockedReason && template?.whatsappTemplateName && template.variables.length < whatsappPlaceholderCount(template.body)) {
+      blockedReason = `WhatsApp template "${template.whatsappTemplateName}" has placeholders that are not mapped to CRM fields (Settings → Message templates).`;
     }
   }
 

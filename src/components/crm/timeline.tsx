@@ -35,8 +35,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useServerAction } from "@/hooks/use-server-action";
 import { addNoteAction, deleteNoteAction, togglePinAction, updateNoteAction } from "@/server/actions/timeline.actions";
-import { formatDateTime, formatRelative } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { RelativeTime } from "@/components/shared/relative-time";
 
 export interface TimelineItem {
   id: string;
@@ -157,7 +158,7 @@ function TimelineEntry({ item, last, path, mine, canWrite }: { item: TimelineIte
             {item.isPinned ? <PinIcon className="ml-1 inline size-3 text-brand" aria-label="Pinned" /> : null}
             <span className="ml-2 text-xs text-muted-foreground" title={formatDateTime(item.occurredAt)}>
               {actor ? `${actor} · ` : ""}
-              {formatRelative(item.occurredAt)}
+              <RelativeTime date={item.occurredAt} />
               {item.edited ? " · edited" : ""}
             </span>
           </p>

@@ -18,7 +18,7 @@ const money = z
   .refine((v) => Number.isFinite(v) && v >= 0, "Must be a positive amount.");
 
 export const dealInputSchema = z.object({
-  title: z.string().trim().min(1, "Title is required.").max(200),
+  title: z.string({ error: "Title is required." }).trim().min(1, "Title is required.").max(200),
   value: money.default(0),
   currency: z.string().trim().length(3).default("INR"),
   pipelineId: z.string().optional(),

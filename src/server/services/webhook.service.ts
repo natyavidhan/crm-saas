@@ -72,6 +72,33 @@ export async function listWebhookDeliveries(ctx: Ctx, opts: { webhookId?: string
   });
 }
 
+/** Re-queues a failed (or still pending) delivery for another attempt. */
+export async function retryWebhookDelivery(ctx: Ctx, deliveryId: string) {
+  authorize(ctx, "integrations.manage");
+  const db = tenantDb(ctx.organizationId);
+  const delivery = await db.webhookDelivery.findFirst({ where: { id: deliveryId, status: { in: ["FAILED", "PENDING"] } } });
+  if (!delivery) throw new NotFoundError("Failed delivery");
+  await db.webhookDelivery.update({ where: { id: deliveryId }, data: { status: "PENDING", error: null } });
+  await enqueue("webhooks", "deliver", { deliveryId }, { jobId: jobId("whd", deliveryId, "retry", Date.now()), attempts: 3, backoff: { type: "exponential", delay: 15_000 } });
+  await audit(ctx, "webhook.delivery_retried", { type: "WebhookDelivery", id: deliveryId });
+}
+
+/** Sends a signed `ping` event to an endpoint so the receiver can be tested. */
+export async function sendTestWebhook(ctx: Ctx, webhookId: string) {
+  authorize(ctx, "integrations.manage");
+  const db = tenantDb(ctx.organizationId);
+  const hook = await db.outgoingWebhook.findFirst({ where: { id: webhookId } });
+  if (!hook) throw new NotFoundError("Webhook");
+  const payload = { id: `ping_${randomToken(8)}`, type: "ping", createdAt: new Date().toISOString(), organizationId: ctx.organizationId, data: { message: "Test delivery from the CRM" } };
+  const delivery = await db.webhookDelivery.create({ data: { organizationId: ctx.organizationId, webhookId: hook.id, url: hook.url, event: "ping", payload: payload as Prisma.InputJsonValue } });
+  try {
+    await performWebhookDelivery(delivery.id, { finalAttempt: true });
+  } catch {
+    // The delivery row records the failure; the caller reads it below.
+  }
+  return db.webhookDelivery.findFirstOrThrow({ where: { id: delivery.id } });
+}
+
 /** Called by the event processor: creates one delivery per subscribed endpoint (idempotent). */
 export async function deliverOutgoingWebhooks(event: DomainEvent) {
   const hooks = await prisma.outgoingWebhook.findMany({

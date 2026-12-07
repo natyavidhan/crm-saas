@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePageSession } from "@/server/auth/session";
+import { aiAvailability } from "@/server/ai/provider";
+import { AiInsightsPanel } from "@/components/ai/ai-insights-panel";
 import { can } from "@/server/context";
 import { NotFoundError } from "@/server/errors";
 import { getContact } from "@/server/services/contact.service";
@@ -13,6 +15,7 @@ import { memberOptions } from "@/server/services/options.service";
 import { listConversationsForRecord } from "@/server/services/inbox.service";
 import { tenantDb } from "@/server/db";
 import { PageHeader } from "@/components/shared/page-header";
+import { Button } from "@/components/ui/button";
 import { DetailItem, DetailList, Panel, Stat } from "@/components/crm/detail";
 import { CustomFieldValue } from "@/components/crm/custom-fields";
 import { LifecycleBadge, TagChips } from "@/components/crm/badges";
@@ -42,7 +45,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
   }
   const { contact, financials } = data;
   const target = { contactId: id };
-  const [timeline, files, tasks, users, customFields, tags, conversations] = await Promise.all([
+  const [timeline, files, tasks, users, customFields, tags, conversations, ai] = await Promise.all([
     listTimeline(ctx, target),
     listAttachments(ctx, target),
     listTasksForRecord(ctx, target),
@@ -50,7 +53,9 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
     getCustomFieldDefs(ctx, "CONTACT"),
     tenantDb(ctx.organizationId).tag.findMany({ orderBy: { name: "asc" } }),
     listConversationsForRecord(ctx, target),
+    aiAvailability(ctx.organizationId),
   ]);
+  const aiOn = ai.enabled && can(ctx, "ai.use");
   const name = [contact.firstName, contact.lastName].filter(Boolean).join(" ");
   const canWrite = can(ctx, "contacts.write");
   const cf = (contact.customFields as Record<string, unknown>) ?? {};
@@ -83,6 +88,16 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
         }
         actions={
           <>
+            {can(ctx, "quotations.manage") ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/quotations/new?contactId=${contact.id}`}>New quotation</Link>
+              </Button>
+            ) : null}
+            {can(ctx, "invoices.manage") ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/invoices/new?contactId=${contact.id}`}>New invoice</Link>
+              </Button>
+            ) : null}
             {canWrite ? (
               <ContactFormDialog
                 mode="edit"
@@ -162,6 +177,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
           </Tabs>
         </div>
         <aside className="grid content-start gap-4">
+          {aiOn ? <AiInsightsPanel type="contact" id={contact.id} /> : null}
           <Panel title="Contact details">
             <DetailList>
               <DetailItem label="Email">{contact.email ? <a className="hover:underline" href={`mailto:${contact.email}`}>{contact.email}</a> : null}</DetailItem>

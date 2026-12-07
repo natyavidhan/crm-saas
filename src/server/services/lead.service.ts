@@ -18,7 +18,7 @@ import { fullName, normalizeEmail, normalizePhone, toNumber } from "@/lib/utils-
 const str = (max: number) => z.string().trim().max(max).optional().nullable().transform((v) => (v ? v : null));
 
 export const leadInputSchema = z.object({
-  firstName: z.string().trim().min(1, "First name is required.").max(100),
+  firstName: z.string({ error: "First name is required." }).trim().min(1, "First name is required.").max(100),
   lastName: str(100),
   email: z
     .string()
@@ -362,10 +362,8 @@ export async function updateLead(ctx: Ctx, id: string, input: unknown) {
 }
 
 async function changeStageTx(tx: TenantTx, ctx: Ctx, lead: { id: string; stageId: string }, stageId: string, emit: (e: EventInput) => Promise<void>) {
-  const [from, to] = await Promise.all([
-    tx.leadStage.findFirst({ where: { id: lead.stageId } }),
-    tx.leadStage.findFirst({ where: { id: stageId } }),
-  ]);
+  const from = await tx.leadStage.findFirst({ where: { id: lead.stageId } });
+  const to = await tx.leadStage.findFirst({ where: { id: stageId } });
   if (!to) throw new ValidationError("Unknown stage.");
   await tx.lead.update({ where: { id: lead.id }, data: { stageId, stageChangedAt: new Date() } });
   await tx.leadStageHistory.create({ data: { leadId: lead.id, fromStageId: lead.stageId, toStageId: stageId, changedById: ctx.userId } as never });

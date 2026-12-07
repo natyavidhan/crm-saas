@@ -52,7 +52,7 @@ function allowPrivate() {
   return process.env.ALLOW_PRIVATE_WEBHOOK_URLS === "true" || process.env.ALLOW_PRIVATE_WEBHOOK_URLS === "1";
 }
 
-export function assertSafeUrl(raw: string): URL {
+export function assertSafeUrl(raw: string, opts: { allowPrivate?: boolean } = {}): URL {
   let url: URL;
   try {
     url = new URL(raw);
@@ -61,7 +61,7 @@ export function assertSafeUrl(raw: string): URL {
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") throw new ValidationError("Only http(s) URLs are allowed.");
   if (url.username || url.password) throw new ValidationError("URLs with embedded credentials are not allowed.");
-  if (!allowPrivate() && net.isIP(url.hostname.replace(/^\[|\]$/g, "")) && isBlockedAddress(url.hostname.replace(/^\[|\]$/g, ""))) {
+  if (!(opts.allowPrivate ?? allowPrivate()) && net.isIP(url.hostname.replace(/^\[|\]$/g, "")) && isBlockedAddress(url.hostname.replace(/^\[|\]$/g, ""))) {
     throw new ValidationError("This address is not allowed (private or reserved network).");
   }
   return url;
@@ -75,14 +75,15 @@ export interface SafeResponse {
 
 export async function safeFetch(
   rawUrl: string,
-  init: { method?: string; headers?: Record<string, string>; body?: string; timeoutMs?: number; maxBodyBytes?: number } = {},
+  init: { method?: string; headers?: Record<string, string>; body?: string; timeoutMs?: number; maxBodyBytes?: number; allowPrivate?: boolean } = {},
 ): Promise<SafeResponse> {
-  const url = assertSafeUrl(rawUrl);
+  const permitPrivate = init.allowPrivate ?? allowPrivate();
+  const url = assertSafeUrl(rawUrl, { allowPrivate: permitPrivate });
   const client = url.protocol === "https:" ? https : http;
   const lookup: net.LookupFunction = (hostname, options, callback) => {
     dns.lookup(hostname, { ...options, all: false }, (err, address, family) => {
       if (err) return callback(err, "", 4);
-      if (!allowPrivate() && isBlockedAddress(address as string)) {
+      if (!permitPrivate && isBlockedAddress(address as string)) {
         return callback(new Error(`Blocked request to private address ${address}`), "", 4);
       }
       callback(null, address as string, family as number);
