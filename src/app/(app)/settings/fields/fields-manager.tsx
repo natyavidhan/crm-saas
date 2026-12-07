@@ -52,7 +52,7 @@ export function FieldsManager({ fields }: { fields: Field[] }) {
         {ENTITIES.map((e) => {
           const list = fields.filter((f) => f.entity === e.value);
           return (
-            <TabsContent key={e.value} value={e.value} className="grid gap-3 pt-3">
+            <TabsContent key={e.value} value={e.value} className="grid grid-cols-1 gap-3 pt-3">
               {list.length === 0 ? <p className="text-sm text-muted-foreground">No custom fields for {e.label.toLowerCase()} yet.</p> : null}
               <ul className="divide-y rounded-lg border empty:hidden">
                 {list.map((f, i) => (

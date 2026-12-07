@@ -268,7 +268,7 @@ export function TemplatesManager({ templates, archived, channel, canSync, waConn
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="grid max-w-4xl gap-4">
+    <div className="grid max-w-4xl grid-cols-1 gap-4">
       <SectionCard
         title="Message templates"
         description="Reusable email and WhatsApp messages for the inbox, automations and campaigns."

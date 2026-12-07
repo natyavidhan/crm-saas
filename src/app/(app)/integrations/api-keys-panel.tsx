@@ -119,7 +119,7 @@ export function ApiKeysPanel({ keys, scopes, endpoints, baseUrl }: { keys: ApiKe
   const { pending, run } = useServerAction();
   const [created, setCreated] = useState<string | null>(null);
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <SectionCard title="API keys" description="Keys belong to the organisation, not to a person. Only a hash is stored." actions={<CreateKeyDialog scopes={scopes} onCreated={setCreated} />}>
         {keys.length ? (
           <div className="overflow-x-auto">
@@ -191,7 +191,7 @@ export function ApiKeysPanel({ keys, scopes, endpoints, baseUrl }: { keys: ApiKe
         description="JSON over HTTPS. Each request is limited to the key’s organisation and scopes; validation, automations and audit logging work exactly as in the app."
         actions={<CopyButton value={`${baseUrl}/api/v1/openapi.json`} size="sm" label="Copy OpenAPI URL" />}
       >
-        <div className="grid gap-4 text-sm">
+        <div className="grid grid-cols-1 gap-4 text-sm">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -221,7 +221,7 @@ export function ApiKeysPanel({ keys, scopes, endpoints, baseUrl }: { keys: ApiKe
   -H "Content-Type: application/json" \\
   -d '{"firstName":"Asha","lastName":"Rao","email":"asha@example.com","phone":"+919800000000"}'`}</pre>
           </div>
-          <ul className="grid gap-1 text-xs text-muted-foreground">
+          <ul className="grid gap-1 text-xs break-words text-muted-foreground">
             <li>Errors: <code>{`{ "error": { "code", "message", "fields"? } }`}</code> with status 400/401/403/404/422/429/500.</li>
             <li>Rate limit: 120 requests per minute per key; responses include <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>, and 429s include <code>Retry-After</code>.</li>
             <li>Lists accept <code>page</code> and <code>pageSize</code> (max 100) and return <code>meta.total</code>.</li>

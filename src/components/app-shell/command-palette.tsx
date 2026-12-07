@@ -188,7 +188,7 @@ export function SearchTrigger() {
     <Button
       variant="outline"
       size="sm"
-      className="h-8 w-full max-w-xs justify-start gap-2 text-muted-foreground sm:w-64"
+      className="h-8 w-full max-w-xs min-w-0 shrink justify-start gap-2 text-muted-foreground sm:w-64"
       onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
     >
       <SearchIcon className="size-4" />

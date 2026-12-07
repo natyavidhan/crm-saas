@@ -140,14 +140,14 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
           ))}
         </nav>
       </PageHeader>
-      <div className="grid gap-6 px-4 py-4 sm:px-6">
+      <div className="grid grid-cols-1 gap-6 px-4 py-4 sm:px-6">
         {tab === "channels" ? (
           <>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <ModeBanner label="Email" live={emailLive ? `Live via ${emailLive}` : null} />
               <ModeBanner label="WhatsApp" live={waLive ? `Live via Cloud API${i.WHATSAPP.config.displayPhoneNumber ? ` (${String(i.WHATSAPP.config.displayPhoneNumber)})` : ""}` : null} />
             </div>
-            <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
               <ProviderCard provider="RESEND" meta={META.RESEND!} view={i.RESEND}>
                 {i.RESEND.webhookUrl ? <SetupValue label="Webhook URL (add in Resend → Webhooks)" value={i.RESEND.webhookUrl} help="Subscribe to email.* events, including email.received for inbound mail." /> : null}
                 {i.RESEND.config.domainStatus ? <p className="text-xs text-muted-foreground">Domain status: {String(i.RESEND.config.domainStatus)}</p> : null}
@@ -224,7 +224,7 @@ async function AiTab({ ctx, center }: { ctx: Ctx; center: Center }) {
   return (
     <>
       <AiSettingsCard initial={center.ai} connected={[...connected]} />
-      <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {(["ANTHROPIC", "OPENAI", "OPENAI_COMPATIBLE"] as const).map((p) => (
           <ProviderCard key={p} provider={p} meta={META[p]!} view={center.integrations[p]}>
             {center.integrations[p].config.model ? (
@@ -284,9 +284,9 @@ async function AppsTab({ ctx, center }: { ctx: Ctx; center: Center }) {
   ]);
   const g = center.googleCalendar;
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <SectionCard title="Google Calendar" description="Two-way visibility of meetings: CRM meetings and calls are pushed to each user’s own Google Calendar.">
-        <div className="grid gap-3 text-sm">
+        <div className="grid grid-cols-1 gap-3 text-sm">
           {g.platformConfigured ? (
             <>
               <p className="text-xs text-muted-foreground">

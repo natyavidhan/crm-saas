@@ -162,7 +162,7 @@ export function WebhooksPanel({ outgoing, deliveries, incoming, events }: { outg
   const [newIncoming, setNewIncoming] = useState({ name: "", signed: true });
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <SectionCard
         title="Outgoing webhooks"
         description="Notify external systems when things happen in the CRM. Failed deliveries are retried with exponential backoff (up to 8 attempts)."

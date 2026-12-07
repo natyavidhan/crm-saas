@@ -134,8 +134,8 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
           </>
         }
       />
-      <div className="grid gap-6 px-4 py-4 sm:px-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="grid min-w-0 content-start gap-4">
+      <div className="grid grid-cols-1 gap-6 px-4 py-4 sm:px-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Lifetime value" value={formatMoney(financials.lifetimeValue)} hint="Payments received" />
             <Stat label="Outstanding" value={formatMoney(financials.outstanding)} hint={`${financials.invoiceCount} invoice(s)`} />

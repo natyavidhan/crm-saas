@@ -117,7 +117,7 @@ export default async function DealDetailPage({ params }: { params: Promise<{ id:
           canWrite={canWrite}
         />
       </PageHeader>
-      <div className="grid gap-6 px-4 py-4 sm:px-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-6 px-4 py-4 sm:px-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0">
           <Tabs defaultValue="activity">
             <TabsList>

@@ -37,7 +37,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         }
         actions={<RangePicker preset={range.preset} from={sp.from} to={sp.to} owner={sp.owner} users={orgWide ? users : undefined} />}
       />
-      <div className="grid gap-4 px-4 py-4 sm:px-6">
+      <div className="grid grid-cols-1 gap-4 px-4 py-4 sm:px-6">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <Kpi label="New leads" value={k.newLeads.toLocaleString("en-IN")} change={k.newLeadsChange} href="/leads?sort=createdAt" />
           <Kpi label="Conversion rate" value={k.conversionRate === null ? "—" : `${k.conversionRate.toFixed(1)}%`} hint={`${k.convertedInRange} of ${k.newLeads} new leads converted`} />
@@ -53,13 +53,13 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           <Attention icon={ReceiptIcon} label="Outstanding invoices" value={formatMoney(k.outstanding, "INR", { compact: true })} href="/invoices?status=OVERDUE" />
         </div>
         {aiOn ? <AiPerformanceSummary range={sp.range} from={sp.from} to={sp.to} owner={sp.owner} /> : null}
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <div className="xl:col-span-2">
             <RevenueTrendChart data={data.revenueTrend} />
           </div>
           <PipelineChart stages={data.pipeline.stages} pipelineName={data.pipeline.name} />
         </div>
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <SourcesChart sources={data.leadSources} />
           <section className="rounded-lg border bg-card xl:col-span-2" aria-label="Team performance">
             <header className="px-4 pt-3 pb-2">
@@ -104,7 +104,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             </div>
           </section>
         </div>
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <ListCard title="Upcoming meetings" empty="No meetings in the next 7 days." href="/calendar?view=agenda">
             {data.upcomingMeetings.map((m) => (
               <li key={m.id} className="flex items-start gap-3 px-4 py-2">

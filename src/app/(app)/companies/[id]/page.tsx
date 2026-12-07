@@ -113,8 +113,8 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
           </>
         }
       />
-      <div className="grid gap-6 px-4 py-4 sm:px-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="grid min-w-0 content-start gap-4">
+      <div className="grid grid-cols-1 gap-6 px-4 py-4 sm:px-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Lifetime value" value={formatMoney(financials.lifetimeValue)} hint="Payments received" />
             <Stat label="Outstanding" value={formatMoney(financials.outstanding)} hint={`${financials.invoiceCount} invoice(s)`} />
@@ -130,7 +130,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
               <TabsTrigger value="tasks">Tasks</TabsTrigger>
               <TabsTrigger value="files">Files ({files.length})</TabsTrigger>
             </TabsList>
-            <TabsContent value="contacts" className="grid gap-3 pt-3">
+            <TabsContent value="contacts" className="grid grid-cols-1 gap-3 pt-3">
               {canWrite ? (
                 <div>
                   <ContactFormDialog

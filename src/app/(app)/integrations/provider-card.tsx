@@ -273,7 +273,7 @@ export function ProviderCard({ provider, meta, view, children }: { provider: str
 /** Read-only setup value with a copy button (webhook URLs, verify tokens). */
 export function SetupValue({ label, value, help }: { label: string; value: string; help?: React.ReactNode }) {
   return (
-    <div className="grid gap-1">
+    <div className="grid grid-cols-1 gap-1">
       <p className="text-xs font-medium">{label}</p>
       <div className="flex items-center gap-2">
         <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 text-xs" title={value}>
